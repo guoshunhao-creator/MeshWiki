@@ -37,7 +37,15 @@ const walk = (d) => {
     else if (/\.(js|mjs|json|html|css)$/.test(name)) {
       const text = readFileSync(p, 'utf8');
       if (!text.includes(PLACEHOLDER)) continue;
-      const out = name === 'manifest.json' && d === dir ? text.split(`${PLACEHOLDER}/`).join(`${pattern}/`).split(PLACEHOLDER).join(pattern) : text.split(PLACEHOLDER).join(full);
+      let out;
+      if (name === 'manifest.json' && d === dir) {
+        // 换成本机地址时会与已有的 localhost 条目重复，去重
+        const m = JSON.parse(text.split(PLACEHOLDER).join(pattern));
+        const uniq = (a) => (Array.isArray(a) ? [...new Set(a)] : a);
+        m.host_permissions = uniq(m.host_permissions);
+        for (const cs of m.content_scripts ?? []) cs.matches = uniq(cs.matches);
+        out = JSON.stringify(m);
+      } else out = text.split(PLACEHOLDER).join(full);
       writeFileSync(p, out);
       changed++;
     }

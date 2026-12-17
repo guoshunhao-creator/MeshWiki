@@ -83,7 +83,7 @@ if [ "$MODE" = server ]; then
   step "下载 MeshWiki（${VERSION}）"
   fetch "$SERVER_PKG" "$TMP/$SERVER_PKG"
   fetch "$EXT_PKG" "$TMP/$EXT_PKG"
-  V=$(tar -xzOf "$TMP/$SERVER_PKG" ./VERSION)
+  V=$(tar -xzOf "$TMP/$SERVER_PKG" ./VERSION 2>/dev/null)
   mv "$TMP/$SERVER_PKG" "$TMP/meshwiki-$V.tar.gz"
   tar -xzf "$TMP/meshwiki-$V.tar.gz" -C "$TMP" ./deploy/install.sh
   step "安装版本 $V（deploy/install.sh）"
@@ -164,10 +164,10 @@ echo "Node $("$NODE" -v)（$NODE）"
 step "下载 MeshWiki（${VERSION}）"
 fetch "$SERVER_PKG" "$PREFIX/upload/$SERVER_PKG"
 fetch "$EXT_PKG" "$PREFIX/upload/$EXT_PKG"
-V=$(tar -xzOf "$PREFIX/upload/$SERVER_PKG" ./VERSION)
+V=$(tar -xzOf "$PREFIX/upload/$SERVER_PKG" ./VERSION 2>/dev/null)
 
 # ---------------- pnpm（版本与发布包一致） ----------------
-PNPM_VERSION=$(tar -xzOf "$PREFIX/upload/$SERVER_PKG" ./package.json | sed -n 's/.*"packageManager": *"pnpm@\([^"]*\)".*/\1/p')
+PNPM_VERSION=$(tar -xzOf "$PREFIX/upload/$SERVER_PKG" ./package.json 2>/dev/null | sed -n 's/.*"packageManager": *"pnpm@\([^"]*\)".*/\1/p')
 if [ "$(pnpm -v 2>/dev/null || true)" != "$PNPM_VERSION" ]; then
   step "安装 pnpm $PNPM_VERSION（装在 $PREFIX/tools）"
   "$NODE_DIR/npm" install -g --silent --prefix "$PREFIX/tools" "pnpm@$PNPM_VERSION" >/dev/null
@@ -179,7 +179,7 @@ DIR="$PREFIX/releases/$V"
 step "安装版本 $V"
 rm -rf "$DIR"
 mkdir -p "$DIR"
-tar -xzf "$PREFIX/upload/$SERVER_PKG" -C "$DIR"
+tar -xzf "$PREFIX/upload/$SERVER_PKG" -C "$DIR" 2>&1 | grep -v "default locale" || true
 if [ ! -f "$PREFIX/config/meshwiki.config.json" ]; then
   cp "$DIR/meshwiki.config.example.json" "$PREFIX/config/meshwiki.config.json"
   echo "已生成配置 $PREFIX/config/meshwiki.config.json（AI 模型等，按需填写）"
