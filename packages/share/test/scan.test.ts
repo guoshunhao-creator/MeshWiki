@@ -33,7 +33,7 @@ describe('scanSensitive', () => {
   });
 
   it('内网 IP（含 Tailscale 100.64/10）、公网 IP 不算', () => {
-    expect(masked('ssh root@192.168.1.20 或 100.106.131.74')).toBe('ssh root@192.168.*.* 或 100.106.*.*');
+    expect(masked('ssh root@192.168.1.20 或 100.64.10.20')).toBe('ssh root@192.168.*.* 或 100.64.*.*');
     expect(rules('公网 8.8.8.8 与版本 10.0.0.1.2')).toEqual([]);
     expect(rules('172.32.0.1')).toEqual([]);
   });

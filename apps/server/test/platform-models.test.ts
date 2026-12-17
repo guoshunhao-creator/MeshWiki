@@ -73,7 +73,10 @@ async function aiReply(token: string, group: string): Promise<ChatMessage> {
   let ai: ChatMessage | undefined;
   for (let i = 0; i < 100 && !(ai && ai.status === 'done'); i++) {
     await new Promise((r) => setTimeout(r, 20));
-    ai = ((await (await req('GET', `/v1/chat/groups/${group}/messages`, token)).json()) as { messages: ChatMessage[] }).messages.filter((x) => x.sender === 'ai').at(-1);
+    const all = ((await (await req('GET', `/v1/chat/groups/${group}/messages`, token)).json()) as { messages: ChatMessage[] }).messages;
+    // 只认最后一条用户消息之后的 AI 回复（之前的回复不算）
+    const asked = all.filter((x) => x.sender === 'user').at(-1)?.seq ?? 0;
+    ai = all.filter((x) => x.sender === 'ai' && x.seq > asked).at(-1);
   }
   return ai!;
 }

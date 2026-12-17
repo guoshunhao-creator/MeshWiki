@@ -147,7 +147,7 @@ if [ $CHECKS = 1 ]; then
   TC=$(cd "$OUT" && pnpm -r --if-present typecheck 2>&1 | grep -E "error TS|ERR_PNPM" || true)
   [ -z "$TC" ] || { echo "$TC" | head -30; die "类型检查失败"; }
   step "测试"
-  (cd "$OUT" && pnpm -r --if-present test >/tmp/meshwiki-public-test.log 2>&1) || { grep -E "FAIL|Tests " /tmp/meshwiki-public-test.log | head -30; die "测试失败（完整输出 /tmp/meshwiki-public-test.log）"; }
+  (cd "$OUT" && pnpm -r --workspace-concurrency=1 --if-present test >/tmp/meshwiki-public-test.log 2>&1) || { grep -E "FAIL|Tests " /tmp/meshwiki-public-test.log | head -30; die "测试失败（完整输出 /tmp/meshwiki-public-test.log）"; }
   grep -E "Tests " /tmp/meshwiki-public-test.log | sed 's/\x1b\[[0-9;]*m//g'
 fi
 

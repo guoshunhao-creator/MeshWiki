@@ -13,7 +13,8 @@
     "set-mesh-id": "tsx src/set-mesh-id.ts",
     "fetch-speaker-model": "tsx src/fetch-speaker-model.ts",
     "try-asr": "tsx src/try-asr.ts",
-    "try-llm": "tsx src/try-llm.ts"
+    "try-llm": "tsx src/try-llm.ts",
+    "db-copy": "tsx src/db-copy.ts"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",
@@ -24,6 +25,7 @@
     "@meshwiki/share": "workspace:*",
     "hono": "^4.13.0",
     "opencc-js": "1.4.2",
+    "pg": "^8.23.1",
     "pptxgenjs": "^4.0.1",
     "sharp": "^0.35.5",
     "sherpa-onnx-node": "2.0.2",
@@ -31,6 +33,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

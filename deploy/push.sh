@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 在 Mac 上执行：把发布包传到 VPS 并安装（VPS 上需要 sudo，会提示输入密码）。
 #   bash deploy/push.sh <ssh 目标> [--dir <安装目录>] [--host <域名>] [--http] [--copy-config] [--skip-extension] [发布包路径]
-# - ssh 目标：如 hgs@100.106.131.74 或 ~/.ssh/config 里的别名
+# - ssh 目标：如 user@203.0.113.10 或 ~/.ssh/config 里的别名
 # - --dir：把程序、配置、数据、备份、上传的发布包全部放在 VPS 的这个目录下（如 /srv/meshwiki）；
 #   不给时用系统标准位置（/opt、/etc、/var/lib）。首次安装后记在 VPS 上，之后不用再给
 # - --host：对外域名；缺省按 VPS 公网 IP 用 <IP>.sslip.io（自动解析到该 IP，可申请正式 HTTPS 证书）。首次安装后记在 VPS 上，之后不用再给

@@ -602,33 +602,40 @@ const MIGRATIONS: string[] = [
    CREATE INDEX wiki_inbox_rev ON wiki_inbox (account_id, rev);`,
 ];
 
-async function migrate(pg: PGlite) {
-  await pg.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
-  const r = await pg.query<{ value: string }>(`SELECT value FROM meta WHERE key = 'schema_version'`);
+/** 执行迁移需要的最小能力：两种数据库各自实现 */
+interface Migrator {
+  /** 执行多条语句（无参数） */
+  exec(sql: string): Promise<void>;
+  query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
+  /** 在一个事务里执行（失败回滚） */
+  transaction(fn: (tx: Pick<Migrator, 'exec' | 'query'>) => Promise<void>): Promise<void>;
+}
+
+async function migrate(m: Migrator) {
+  await m.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+  const r = await m.query<{ value: string }>(`SELECT value FROM meta WHERE key = 'schema_version'`);
   let version = Number(r.rows[0]?.value ?? 0);
   for (; version < MIGRATIONS.length; version++) {
-    await pg.transaction(async (tx) => {
+    await m.transaction(async (tx) => {
       await tx.exec(MIGRATIONS[version]!);
       await tx.query(`INSERT INTO meta (key, value) VALUES ('schema_version', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [String(version + 1)]);
     });
   }
 }
 
-/** 打开数据库；dataDir 为空时使用内存数据库（测试用） */
-export async function openDb(dataDir?: string): Promise<Db> {
-  const pg = dataDir ? new PGlite(dataDir) : new PGlite();
-  await pg.waitReady;
-  await migrate(pg);
-  // 关闭时先等进行中的查询结束，之后的查询直接报错（后台任务如角色初始化不会撞上正在关闭的数据库）
+/**
+ * 关闭时先等进行中的查询结束，之后的查询直接报错（后台任务如角色初始化不会撞上正在关闭的数据库）
+ */
+function guarded(run: <T>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }>, end: () => Promise<void>): Db {
   const inflight = new Set<Promise<unknown>>();
   let closing = false;
   return {
     query: async <T,>(sql: string, params?: unknown[]) => {
       if (closing) throw new Error('数据库已关闭');
-      const p = pg.query<T>(sql, params);
+      const p = run<T>(sql, params);
       inflight.add(p);
       try {
-        return { rows: (await p).rows };
+        return await p;
       } finally {
         inflight.delete(p);
       }
@@ -636,7 +643,94 @@ export async function openDb(dataDir?: string): Promise<Db> {
     close: async () => {
       closing = true;
       await Promise.allSettled([...inflight]);
-      await pg.close();
+      await end();
     },
   };
 }
+
+/** 打开 PGlite（进程内）数据库；dataDir 为空时使用内存数据库（测试用） */
+export async function openPglite(dataDir?: string): Promise<Db> {
+  const pg = dataDir ? new PGlite(dataDir) : new PGlite();
+  await pg.waitReady;
+  await migrate({
+    exec: async (sql) => void (await pg.exec(sql)),
+    query: async <T,>(sql: string, params?: unknown[]) => ({ rows: (await pg.query<T>(sql, params)).rows }),
+    transaction: async (fn) =>
+      void (await pg.transaction(async (tx) => {
+        await fn({ exec: async (sql) => void (await tx.exec(sql)), query: async <T,>(sql: string, params?: unknown[]) => ({ rows: (await tx.query<T>(sql, params)).rows }) });
+      })),
+  });
+  return guarded(async <T,>(sql: string, params?: unknown[]) => ({ rows: (await pg.query<T>(sql, params)).rows }), () => pg.close());
+}
+
+/**
+ * 连接 PostgreSQL（node-postgres 连接池）。用于云端部署：多人团队共用一个 MeshWiki、正式的备份与并发。
+ * 类型与 PGlite 保持一致：BIGINT 返回数字（毫秒时间戳、计数），NUMERIC 返回字符串（豆的金额）。
+ * schema：使用指定的 schema（不存在时创建）；测试用它让每个测试文件各用一个独立的 schema。
+ */
+async function openPostgres(url: string, opts: { schema?: string; dropOnClose?: boolean } = {}): Promise<Db> {
+  const { default: pg } = await import('pg');
+  const base = pg.types.getTypeParser as (oid: number, format?: string) => (v: string) => unknown;
+  const types = {
+    getTypeParser: ((oid: number, format?: string) => {
+      if (oid === 20) return (v: string) => Number(v); // int8
+      if (oid === 1016) return (v: string) => (base(1016)(v) as string[]).map(Number); // int8[]
+      return base(oid, format);
+    }) as unknown as typeof pg.types.getTypeParser,
+  };
+  const schema = opts.schema && /^[a-z_][a-z0-9_]{0,62}$/.test(opts.schema) ? opts.schema : null;
+  if (schema) {
+    const admin = new pg.Client({ connectionString: url });
+    await admin.connect();
+    await admin.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
+    await admin.end();
+  }
+  const pool = new pg.Pool({ connectionString: url, types, max: Number(process.env.DATABASE_POOL_MAX) || 10, ...(schema ? { options: `-c search_path=${schema}` } : {}) });
+  pool.on('error', (e) => console.error('[db]', e.message));
+  const run = async <T,>(sql: string, params?: unknown[]) => ({ rows: (await pool.query(sql, params as unknown[] | undefined)).rows as T[] });
+  // 迁移：同一时刻只允许一个实例执行（多实例同时启动时）
+  const client = await pool.connect();
+  try {
+    await client.query(`SELECT pg_advisory_lock(727401)`);
+    const on = (c: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => ({
+      exec: async (sql: string) => void (await c.query(sql)),
+      query: async <T,>(sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows as T[] }),
+    });
+    await migrate({
+      ...on(client),
+      transaction: async (fn) => {
+        await client.query('BEGIN');
+        try {
+          await fn(on(client));
+          await client.query('COMMIT');
+        } catch (e) {
+          await client.query('ROLLBACK');
+          throw e;
+        }
+      },
+    });
+  } finally {
+    await client.query(`SELECT pg_advisory_unlock(727401)`).catch(() => {});
+    client.release();
+  }
+  return guarded(run, async () => {
+    if (schema && opts.dropOnClose) await pool.query(`DROP SCHEMA ${schema} CASCADE`).catch(() => {});
+    await pool.end();
+  });
+}
+
+/**
+ * 打开数据库：
+ * - url（DATABASE_URL，如 postgres://user:pass@host:5432/meshwiki）：连接 PostgreSQL；
+ * - 否则用 PGlite，数据存在 dataDir；dataDir 也为空时为内存数据库（测试用）。
+ *   测试时设置环境变量 TEST_DATABASE_URL，则内存数据库改为该 PostgreSQL 里的临时 schema（关闭时删除），
+ *   用来让全部测试在真正的 PostgreSQL 上跑一遍。
+ */
+export async function openDb(dataDir?: string, url?: string): Promise<Db> {
+  if (url) return openPostgres(url);
+  if (!dataDir && process.env.TEST_DATABASE_URL) return openPostgres(process.env.TEST_DATABASE_URL, { schema: `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`, dropOnClose: true });
+  return openPglite(dataDir);
+}
+
+/** 数据库连接串里隐去密码（日志用） */
+export const redactDbUrl = (url: string) => url.replace(/\/\/([^:/@]+):[^@]*@/, '//$1:***@');

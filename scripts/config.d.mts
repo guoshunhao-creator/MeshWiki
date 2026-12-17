@@ -1,6 +1,6 @@
 export interface MeshWikiConfig {
   /** admins：管理员邮箱（登录后进入管理后台；环境变量 ADMIN_EMAILS 优先，逗号分隔） */
-  server?: { listenHost?: string; port?: number; publicUrl?: string; admins?: string[] };
+  server?: { listenHost?: string; port?: number; publicUrl?: string; admins?: string[]; databaseUrl?: string };
   /** 检索：向量模型与混合排序权重（见 packages/search/src/config.ts） */
   search?: {
     embedder?:

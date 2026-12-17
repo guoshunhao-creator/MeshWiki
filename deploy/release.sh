@@ -85,4 +85,4 @@ echo
 echo "完成（用时 $(( $(date +%s) - T0 )) 秒）："
 echo "  发布包     ${PKG}（$(du -h "$PKG" | cut -f1)）"
 echo "  扩展安装包 ${PKG%.tar.gz}-extension.zip（$(du -h "${PKG%.tar.gz}-extension.zip" | cut -f1)）"
-echo "下一步：bash deploy/push.sh <ssh 目标，如 hgs@100.106.131.74>"
+echo "下一步：bash deploy/push.sh <ssh 目标，如 user@203.0.113.10>"

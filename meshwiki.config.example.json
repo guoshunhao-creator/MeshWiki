@@ -1,7 +1,7 @@
 {
   "$comment": "MeshWiki 部署配置示例。复制为 meshwiki.config.json 后修改；环境变量（PUBLIC_URL、HOST、PORT、WXT_SHARE_SERVER）优先于此文件。",
   "server": {
-    "$comment": "listenHost：127.0.0.1 只允许本机访问（经 tailscale serve / 反向代理对外，推荐）；0.0.0.0 允许局域网内其他设备直接以 http 访问。publicUrl 为分享链接的地址，如 https://<机器名>.<tailnet>.ts.net。admins：管理员邮箱，登录后进入管理后台（/app#/admin）；环境变量 ADMIN_EMAILS（逗号分隔）优先",
+    "$comment": "listenHost：127.0.0.1 只允许本机访问（经 tailscale serve / 反向代理对外，推荐）；0.0.0.0 允许局域网内其他设备直接以 http 访问。publicUrl 为分享链接的地址，如 https://<机器名>.<tailnet>.ts.net。admins：管理员邮箱，登录后进入管理后台（/app#/admin）；环境变量 ADMIN_EMAILS（逗号分隔）优先。databaseUrl：PostgreSQL 连接串（如 postgres://meshwiki:<密码>@127.0.0.1:5432/meshwiki，团队云端部署推荐；环境变量 DATABASE_URL 优先），不填时用内置的 PGlite，数据库存在数据目录",
     "listenHost": "127.0.0.1",
     "port": 8787,
     "publicUrl": "http://localhost:8787",

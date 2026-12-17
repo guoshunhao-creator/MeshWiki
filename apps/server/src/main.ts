@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app';
 import { CHAT_MODULE } from './chat';
-import { openDb } from './db';
+import { openDb, redactDbUrl } from './db';
 import { defaultPresets } from './ai/presets';
 import { createAsr, createDiarization, createVoiceAsr, createMeetingEngines, createPlatformModels, createSearch, createTts } from './ai';
 import { createMedia } from './ai/media';
@@ -16,7 +16,7 @@ import { loadConfig, loadModelPresets } from '../../../scripts/config.mjs';
  * 启动 MeshWiki Server。
  * 配置：项目根目录 meshwiki.config.json 的 server 段（listenHost、port、publicUrl），环境变量优先：
  * PORT（默认 8787）、HOST（默认 127.0.0.1，只允许本机访问；0.0.0.0 允许其他设备访问）、
- * DATA_DIR（数据目录，默认 apps/server/data）、PUBLIC_URL（分享链接的对外地址）、
+ * DATA_DIR（数据目录，默认 apps/server/data）、DATABASE_URL（PostgreSQL 连接串，也可写在配置 server.databaseUrl；不设时用 PGlite，数据库存在数据目录）、PUBLIC_URL（分享链接的对外地址）、
  * INSTALL_URL（安装引导跳转地址，如 Chrome 商店页；不设则显示内置测试版说明页）、
  * TRUST_PROXY（按真实访问者 IP 限流：经 Cloudflare Tunnel 对外时设为 cloudflare；经本机 Caddy / Nginx 反向代理时设为 proxy）、
  * BETA_ZIP（测试版扩展安装包路径，设置后安装说明页提供下载）、
@@ -91,7 +91,8 @@ const smtpCfg = loadConfig().operat?.mail?.smtp as SmtpConfig | undefined;
 const mailer = smtpCfg?.host && smtpCfg.from ? smtpMailer({ ...smtpCfg, pass: process.env.OPERAT_SMTP_PASS ?? smtpCfg.pass }) : null;
 const mailNote = mailer ? `平台发信：${smtpCfg!.from}（${smtpCfg!.host}）` : '平台发信：未配置';
 
-const db = await openDb(dataDir);
+const databaseUrl = process.env.DATABASE_URL || cfg.databaseUrl || undefined;
+const db = await openDb(dataDir, databaseUrl);
 const server = serve({ fetch: createApp({ db, publicUrl, web: loadWeb(), installUrl: process.env.INSTALL_URL || undefined, adminToken: process.env.ADMIN_TOKEN || undefined,
     admins: process.env.ADMIN_EMAILS ? process.env.ADMIN_EMAILS.split(',') : cfg.admins,
     trustProxy: process.env.TRUST_PROXY === 'cloudflare' || process.env.TRUST_PROXY === 'proxy' ? process.env.TRUST_PROXY : undefined,
@@ -113,7 +114,7 @@ const server = serve({ fetch: createApp({ db, publicUrl, web: loadWeb(), install
     operat: { mailer, mailPerDay: loadConfig().operat?.mail?.perDay },
   }).fetch, port, hostname: host }, () => {
   console.log(`MeshWiki Server 已启动：http://${host}:${port}`);
-  console.log(`分享链接地址：${publicUrl}/s/…   数据目录：${dataDir}`);
+  console.log(`分享链接地址：${publicUrl}/s/…   数据目录：${dataDir}   数据库：${databaseUrl ? redactDbUrl(databaseUrl) : 'PGlite（数据目录内）'}`);
   if (!CHAT_MODULE) console.log(`MeshChat：非开源模块，开源版不含（${publicUrl}/chat 显示说明）`);
   else if (modules.chat) console.log(`MeshChat：${publicUrl}/chat   ${ai.notes.join('；')}；${asr.note}；${meeting.note}；${diar.note}；${polishNote ? `${polishNote}；` : ''}${tts.note}；${search.note}；${media.note}；${presets.note}；${mailNote}`);
 });
