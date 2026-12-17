@@ -27,7 +27,7 @@ MeshChat（多人 AI 群聊）为非开源模块，不包含在本仓库中；�
 ### 个人使用（装在自己的电脑上，macOS / Linux）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/__GITHUB_REPO__/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/guoshunhao-creator/MeshWiki/main/install.sh | bash
 ```
 
 脚本会自动完成：
@@ -43,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/__GITHUB_REPO__/main/install.sh | b
 ### 团队使用（装在 Linux 云服务器上，Ubuntu / Debian）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/__GITHUB_REPO__/main/install.sh | sudo bash -s -- --server --host wiki.example.com --postgres
+curl -fsSL https://raw.githubusercontent.com/guoshunhao-creator/MeshWiki/main/install.sh | sudo bash -s -- --server --host wiki.example.com --postgres
 ```
 
 - `--host`：服务器的域名，需要先解析到这台服务器。不填时用 `<公网IP>.sslip.io`。

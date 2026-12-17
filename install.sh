@@ -2,10 +2,10 @@
 # MeshWiki 一键安装（macOS / Linux）。从 GitHub Releases 下载最新版并安装；再次执行即升级（失败自动回到上一版）。
 #
 # 个人使用（装在自己电脑上，只本机访问；不需要 sudo）：
-#   curl -fsSL https://raw.githubusercontent.com/__GITHUB_REPO__/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/guoshunhao-creator/MeshWiki/main/install.sh | bash
 #
 # 团队使用（装在 Linux 云服务器上，自动申请 HTTPS 证书、每日备份；需要 root）：
-#   curl -fsSL https://raw.githubusercontent.com/__GITHUB_REPO__/main/install.sh | sudo bash -s -- --server --host wiki.example.com --postgres
+#   curl -fsSL https://raw.githubusercontent.com/guoshunhao-creator/MeshWiki/main/install.sh | sudo bash -s -- --server --host wiki.example.com --postgres
 #
 # 选项：
 #   --server              团队云端模式（Ubuntu / Debian），其余参数交给 deploy/install.sh：
@@ -19,7 +19,7 @@
 set -euo pipefail
 # 整个脚本放在一个代码块里：经 curl | bash 执行时，bash 先读完全部内容再执行（中途的命令不会吞掉后面的脚本）
 {
-REPO="${MESHWIKI_REPO:-__GITHUB_REPO__}"
+REPO="${MESHWIKI_REPO:-guoshunhao-creator/MeshWiki}"
 NODE_MAJOR=24
 MODE=personal
 VERSION=latest
@@ -64,7 +64,7 @@ fetch() {
     cp "$FROM/$1" "$2"
     return
   fi
-  case "$REPO" in *__GITHUB_REPO__*) die "安装脚本里没有写仓库地址，请用 MESHWIKI_REPO=<账号>/<仓库> 指定" ;; esac
+  case "$REPO" in *guoshunhao-creator/MeshWiki*) die "安装脚本里没有写仓库地址，请用 MESHWIKI_REPO=<账号>/<仓库> 指定" ;; esac
   local base="https://github.com/$REPO/releases"
   local url
   if [ "$VERSION" = latest ]; then url="$base/latest/download/$1"; else url="$base/download/$VERSION/$1"; fi
