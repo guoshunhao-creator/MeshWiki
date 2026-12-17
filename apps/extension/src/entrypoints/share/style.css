@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+/* 页面风格（主色、中性色、深色模式、共用版式），见文件内说明 */
+@import '../../../../../packages/ui/src/theme.css';
+/* 组件在工作区包 packages/ui 中，需显式加入 Tailwind 扫描范围 */
+@source '../../../../../packages/ui/src';
+
+body {
+  @apply bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+  font: 14px/1.6 system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* Tailwind v4 默认按钮为普通箭头光标：可点击的元素统一显示手形 */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+[role='switch'],
+summary,
+select,
+label[for] {
+  cursor: pointer;
+}

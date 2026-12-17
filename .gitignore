@@ -1,0 +1,45 @@
+
+
+# 环境配置及敏感信息
+.env/
+*.pem
+*.key
+
+# 依赖目录
+node_modules/
+__pycache__/
+
+# 编译和构建产物
+dist/
+build/
+target/
+bin/
+obj/
+.output/
+.wxt/
+release/
+
+# 真实会话数据含隐私，不入库
+**/fixtures/private/
+# 本地运行检查日志（Mac 上生成，同步给服务器分析）
+check-logs/
+
+# 日志及临时文件
+*.log
+*.tmp
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 分享服务器本地数据库（PGlite）
+apps/server/data/
+
+# 本机部署配置（含本机地址），模板为 meshwiki.config.example.json
+meshwiki.config.json
+meshwiki.models.json
+
+# 开源导出的个人关键词（不入库）
+scripts/public/private-patterns.txt
+# 旧配置备份（含密钥）
+*.bak*

@@ -1,0 +1,5 @@
+{
+  "_说明": "MeshChat 的时间设置（改数值只需改这个文件，前端与服务器共用，改后重新构建 / 重启生效）：recallMinutes 本人撤回时限；briefMinutes 新人入群后可点“对齐群信息”的时限（发言后也不能再点）",
+  "recallMinutes": 10,
+  "briefMinutes": 10
+}

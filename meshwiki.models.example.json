@@ -1,0 +1,70 @@
+{
+  "_说明": "按套餐的模型组合（缺省值；管理后台“模型组合”可覆盖）。id 为 meshwiki.config.json 里 ai.models 的 id。chat：第一个为缺省对话模型，其余为限流或出错时的备用（只用免费模型）；plan：PPT 提纲与大纲、纪要（平台默认时）用的模型；vision：识图顺序；polish：会议 AI 校对模型；allowed：群主可选的模型，空为全部。没写的档位用同一范围低一档的。",
+  "presets": {
+    "personal:free": {
+      "chat": [
+        "groq",
+        "gemini-flash-lite"
+      ],
+      "plan": "deepseek-v4-pro",
+      "vision": [
+        "gemini",
+        "gemini-flash-lite"
+      ],
+      "polish": "gemini-flash-lite",
+      "allowed": []
+    },
+    "personal:pro": {
+      "chat": [
+        "groq",
+        "gemini-flash-lite"
+      ],
+      "plan": "deepseek-v4-pro",
+      "vision": [
+        "gemini",
+        "gemini-flash-lite"
+      ],
+      "polish": "gemini-flash-lite",
+      "allowed": []
+    },
+    "enterprise:free": {
+      "chat": [
+        "groq",
+        "gemini-flash-lite"
+      ],
+      "plan": "deepseek-v4-pro",
+      "vision": [
+        "gemini",
+        "gemini-flash-lite"
+      ],
+      "polish": "gemini-flash-lite",
+      "allowed": []
+    },
+    "enterprise:pro": {
+      "chat": [
+        "groq",
+        "gemini-flash-lite"
+      ],
+      "plan": "deepseek-v4-pro",
+      "vision": [
+        "gemini",
+        "gemini-flash-lite"
+      ],
+      "polish": "gemini-flash-lite",
+      "allowed": []
+    },
+    "enterprise:ultra": {
+      "chat": [
+        "gemini",
+        "groq",
+        "gemini-flash-lite"
+      ],
+      "plan": "deepseek-v4-pro",
+      "vision": [
+        "gemini"
+      ],
+      "polish": "gemini-flash-lite",
+      "allowed": []
+    }
+  }
+}

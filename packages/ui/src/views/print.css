@@ -1,0 +1,46 @@
+/* 导出 PDF 的版式（见 PdfButton.tsx）。屏幕上不可见但保持排版，让图片和公式字体先加载好；
+   打印时只输出这一块，页面其余部分隐藏 */
+.mw-print { position: fixed; top: 0; left: 0; width: 180mm; height: 0; overflow: hidden; visibility: hidden; }
+
+@media print {
+  @page mw-doc { size: A4; margin: 16mm 15mm; }
+  html:has(> body > .mw-print), body:has(> .mw-print) { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body:has(> .mw-print) > :not(.mw-print) { display: none !important; }
+  .mw-print { page: mw-doc; position: static; width: auto; height: auto; overflow: visible; visibility: visible; }
+}
+
+.mw-print { font: 10.5pt/1.65 system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #18181b; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.mw-print h1, .mw-print h2, .mw-print h3, .mw-print h4, .mw-print h5, .mw-print h6 { break-after: avoid; break-inside: avoid; }
+.mw-print > header > h1 { margin: 0 0 6pt; font-size: 20pt; line-height: 1.3; font-weight: 700; }
+.mw-print-meta { color: #71717a; font-size: 9pt; overflow-wrap: anywhere; }
+.mw-print-meta a, .mw-print footer a { color: inherit; text-decoration: underline; }
+.mw-print-note { margin-top: 10pt; padding: 6pt 10pt; border-left: 3pt solid #38bdf8; background: #f0f9ff; break-inside: avoid; }
+.mw-print-sec { margin: 22pt 0 0; padding-bottom: 4pt; border-bottom: 1.5pt solid #18181b; font-size: 15pt; line-height: 1.35; font-weight: 700; }
+
+/* 提问：色块标签 + 浅底；回答：绿色标签，正文不加底色 */
+.mw-print-item.q, .mw-print-item.x { margin-top: 18pt; }
+.mw-print-item.a { margin-top: 11pt; }
+.mw-print-role { display: flex; align-items: baseline; gap: 6pt; margin: 0 0 5pt; font-size: 10pt; line-height: 1.5; font-weight: 600; }
+.mw-print-role > span { padding: 0 6pt; border-radius: 3pt; color: #fff; background: #059669; }
+.mw-print-item.q .mw-print-role > span { background: #4f46e5; }
+.mw-print-item.x .mw-print-role > span { background: #d97706; }
+.mw-print-role > small { color: #71717a; font-size: 9pt; font-weight: 400; }
+.mw-print-q { padding: 7pt 11pt; border-left: 3pt solid #6366f1; background: #eef2ff; font-size: 11pt; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 回答正文：标题已下移，按级别重新给字号 */
+.mw-print .mw-md h3 { font-size: 13.5pt; }
+.mw-print .mw-md h4 { font-size: 12.5pt; }
+.mw-print .mw-md h5 { font-size: 11.5pt; }
+.mw-print .mw-md h6 { font-size: 10.5pt; }
+.mw-print .mw-md p, .mw-print .mw-md li { orphans: 2; widows: 2; }
+.mw-print .mw-md img, .mw-print .mw-md tr, .mw-print .mw-md .katex-display, .mw-print .mw-md svg { break-inside: avoid; }
+.mw-print .mw-md thead { display: table-header-group; }
+/* 纸上不能横向滚动：代码和表格改为换行 */
+.mw-print .mw-md .mw-code, .mw-print .mw-md .mw-table-wrap, .mw-print .mw-md .katex-display { overflow: visible; }
+.mw-print .mw-md .mw-code { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.mw-print .mw-md .mw-code { margin-right: 1px; }
+.mw-print .mw-md .mw-code-bar { break-after: avoid; }
+.mw-print .mw-md .mw-code-bar button { display: none; }
+.mw-print .mw-md .mw-code-body, .mw-print .mw-md .mw-code-body pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 8.8pt; }
+.mw-print .mw-md .mw-code-body code { white-space: inherit; }
+.mw-print > footer { margin-top: 22pt; padding-top: 6pt; border-top: 1px solid #e4e4e7; color: #a1a1aa; font-size: 8.5pt; overflow-wrap: anywhere; }

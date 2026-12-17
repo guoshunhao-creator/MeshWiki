@@ -1,0 +1,37 @@
+{
+  "name": "@meshwiki/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "set-plan": "tsx src/set-plan.ts",
+    "grant-beans": "tsx src/grant-beans.ts",
+    "set-mesh-id": "tsx src/set-mesh-id.ts",
+    "fetch-speaker-model": "tsx src/fetch-speaker-model.ts",
+    "try-asr": "tsx src/try-asr.ts",
+    "try-llm": "tsx src/try-llm.ts"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "@electric-sql/pglite": "^0.5.15",
+    "@hono/node-server": "^2.1.0",
+    "@meshwiki/operat": "workspace:*",
+    "@meshwiki/schema": "workspace:*",
+    "@meshwiki/share": "workspace:*",
+    "hono": "^4.13.0",
+    "opencc-js": "1.4.2",
+    "pptxgenjs": "^4.0.1",
+    "sharp": "^0.35.5",
+    "sherpa-onnx-node": "2.0.2",
+    "tsx": "^4.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

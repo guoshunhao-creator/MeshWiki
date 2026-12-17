@@ -1,0 +1,4 @@
+[
+  { "name": "bge-small-zh", "config": { "provider": "transformers", "model": "Xenova/bge-small-zh-v1.5", "dtype": "q8" } },
+  { "name": "e5-small", "config": { "provider": "transformers", "model": "Xenova/multilingual-e5-small", "dtype": "q8" } }
+]

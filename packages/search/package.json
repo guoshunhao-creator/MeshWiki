@@ -1,0 +1,27 @@
+{
+  "name": "@meshwiki/search",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "eval": "tsx eval/run.ts",
+    "fetch-model": "tsx eval/fetch-model.ts"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.7.0",
+    "@meshwiki/schema": "workspace:*",
+    "@meshwiki/ui": "workspace:*",
+    "@orama/orama": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

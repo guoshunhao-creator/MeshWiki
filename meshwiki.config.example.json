@@ -1,0 +1,309 @@
+{
+  "$comment": "MeshWiki 部署配置示例。复制为 meshwiki.config.json 后修改；环境变量（PUBLIC_URL、HOST、PORT、WXT_SHARE_SERVER）优先于此文件。",
+  "server": {
+    "$comment": "listenHost：127.0.0.1 只允许本机访问（经 tailscale serve / 反向代理对外，推荐）；0.0.0.0 允许局域网内其他设备直接以 http 访问。publicUrl 为分享链接的地址，如 https://<机器名>.<tailnet>.ts.net。admins：管理员邮箱，登录后进入管理后台（/app#/admin）；环境变量 ADMIN_EMAILS（逗号分隔）优先",
+    "listenHost": "127.0.0.1",
+    "port": 8787,
+    "publicUrl": "http://localhost:8787",
+    "admins": []
+  },
+  "search": {
+    "$comment": "检索配置。embedder.provider：transformers（本地 ONNX，默认）/ ollama / openai（OpenAI 兼容接口）。weights：混合排序中全文与语义两路的权重，换模型后建议用 packages/search 的 eval 重新评测调整。",
+    "embedder": {
+      "provider": "transformers",
+      "model": "Xenova/multilingual-e5-small",
+      "dtype": "q8"
+    },
+    "weights": {
+      "fulltext": 0.5,
+      "semantic": 1
+    }
+  },
+  "organize": {
+    "$comment": "知识组织（领域 → 主题 → 会话，均可多对多）。threshold 为去中心化后的余弦相似度（-1–1，越高越严）；minSize 为成组的最少成员数。原则：宁可未归类也不要错误归类。2026-12-03 用 39 个会话校准：主题 0.2 / 3 全部正确，0.15 起出现误归。数据多了用 packages/search 的 eval/topics.ts 重新校准。",
+    "topic": {
+      "threshold": 0.2,
+      "minSize": 3
+    },
+    "domain": {
+      "threshold": 0.2,
+      "minSize": 3
+    }
+  },
+  "ai": {
+    "$comment": "MeshChat 的 AI（平台统一提供，所有用户注册后即可使用，计入套餐次数）。models：平台提供的模型列表（OpenAI 兼容接口；id 为英文标识，name 为显示名；extraBody 为服务商特有参数）；缺少 apiKey 的模型不启用，密钥也可以用环境变量 AI_KEY_<ID 大写>（如 AI_KEY_GROQ）传入。defaultModel：缺省模型（新建的群使用），不可用时取第一个可用的。asr：语音转文字，provider 为 gemini（原生接口）或 openai；不填 apiKey 时沿用 gemini 模型的密钥。tts：MeshChat 朗读的“AI 声音”，engines 为若干档（id 为英文标识、确定后不要改；price 为 X 豆 / N 次，由听的人付MESH豆；缺省仍是免费的本机声音）。provider：google 为 Google Cloud Text-to-Speech（Chirp 3 HD，按字符计费，每月 100 万字符免费；需要 Google Cloud 项目开通付费与 Cloud Text-to-Speech API 的 apiKey），azure 为 Azure 神经语音（中文音色多，部分音色支持语气；需要语音资源的 apiKey 与 region），不写为 gemini（model 填 Gemini 的 TTS 模型名，不填 apiKey 时沿用 gemini 模型的密钥）。密钥也可用环境变量 TTS_KEY_<ID 大写，- 换成 _>；缺少密钥的档不启用；不配置 tts 时只提供浏览器的本机声音。models 的每项也可以加 price（如 { \"beans\": 1, \"uses\": 10 }）成为付费模型，由 @AI 的人付MESH豆；用它生成纪要的价格为 notesPrice（不写时与 price 相同，由生成纪要的人付）；缺省模型必须免费。改动后重启服务器。",
+    "models": [
+      {
+        "id": "groq",
+        "name": "Groq",
+        "baseUrl": "https://api.groq.com/openai/v1",
+        "model": "openai/gpt-oss-120b",
+        "apiKey": "",
+        "extraBody": {
+          "reasoning_effort": "low"
+        }
+      },
+      {
+        "id": "gemini",
+        "name": "Google Gemini",
+        "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": "gemini-2.5-flash",
+        "apiKey": "",
+        "extraBody": {
+          "reasoning_effort": "low"
+        }
+      },
+      {
+        "id": "gemini-flash-lite",
+        "name": "Gemini 2.5 Flash-Lite",
+        "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": "gemini-2.5-flash-lite",
+        "apiKey": "",
+        "extraBody": {
+          "reasoning_effort": "none"
+        }
+      },
+      {
+        "id": "deepseek-flash",
+        "name": "DeepSeek Flash",
+        "baseUrl": "https://api.deepseek.com",
+        "model": "deepseek-flash",
+        "apiKey": "",
+        "price": {
+          "beans": 1,
+          "uses": 10
+        }
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek V4 Pro",
+        "baseUrl": "https://api.deepseek.com",
+        "model": "deepseek-v4-pro",
+        "apiKey": "",
+        "price": {
+          "beans": 1,
+          "uses": 3
+        }
+      }
+    ],
+    "defaultModel": "groq",
+    "asr": {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "language": "zh",
+      "voice": [
+        "groq-whisper"
+      ],
+      "meeting": {
+        "$comment": "会议听写（线下开会持续转文字）的识别引擎：群主在“群信息与设置”里为群选一个，第一个为缺省。每个引擎：id（英文标识，确定后不要改）、name、note（说明）、price（X 豆 / N 分钟，缺省 1 豆 / 100 分钟；N 是 60 的倍数时按小时计费，否则按分钟，累计时长四舍五入；由开启听写的人付）、freeMinutes（这个引擎每天免费分钟，每个引擎各算各的，0 为没有免费额度；不填沿用后台“获取规则”里的会议听写免费分钟；后台“价格与额度”可按引擎调整）。不写 provider 时沿用上面 ai.asr 的服务商与密钥（model 可另选）；provider 为 openai 时走 OpenAI 兼容的 /audio/transcriptions（如 Groq Whisper，密钥缺省沿用 ai.models 里同一地址的模型，也可用 apiKey 或环境变量 ASR_KEY_<ID>）；provider 为 dashscope 时是阿里云百炼的实时识别（model 缺省 fun-asr-realtime，也可 paraformer-realtime-v2；apiKey 填百炼的 API Key，或环境变量 ASR_KEY_<ID> / DASHSCOPE_API_KEY；vocabularyId 可填百炼热词表 ID，对所有群生效；model 为 fun-asr-flash-* 时是极速版，按停顿切段、一段一次请求，baseUrl 填业务空间地址，国际站的密钥与国内站不通用；model 为 qwen-audio-3.1-asr-flash 时是千问录音识别，北京地域，baseUrl 写 https://dashscope.aliyuncs.com，每次带群的热词作即时热词）；provider 为 local 时是自建服务（先用 deploy/asr/setup.sh 部署，再加一项 { \"id\": \"local\", \"name\": \"自建 SenseVoice\", \"provider\": \"local\", \"baseUrl\": \"http://127.0.0.1:8790\" }）。缺少密钥或地址的引擎不启用；enabled 为 false 时关闭会议听写。diarization：区分发言人（只对 Whisper 这类能给出每句起止时间的引擎；需要 sherpa-onnx-node 和声纹模型，模型用 pnpm --filter @meshwiki/server fetch-speaker-model 下载，VPS 安装时自动下载）；enabled 为 false 时关闭，threshold 为固定阈值（应急用，不填时按用户的纠正自动调整）。polish：AI 校对（每段识别后用大模型修正同音错字、中英文专有名词和标点，免费；用户在收音设置里打开，缺省关闭）；model 为 ai.models 里的模型 id，缺省为 defaultModel，建议选 Groq 上快、中文好、不思考的模型；timeoutMs 为等待上限（缺省 4000，超时用原文）；enabled 为 false 时关闭",
+        "polish": {
+          "model": "groq-qwen38-27b"
+        },
+        "engines": [
+          {
+            "id": "fun-asr-flash",
+            "name": "阿里 Fun-ASR 极速",
+            "provider": "dashscope",
+            "model": "fun-asr-flash-2026-06-15",
+            "baseUrl": "https://<业务空间ID>.ap-southeast-1.maas.aliyuncs.com",
+            "apiKey": "",
+            "note": "说完一段出字，中文准确度高，网络慢也不积压，可区分发言人",
+            "price": {
+              "beans": 1,
+              "uses": 50
+            },
+            "freeMinutes": 0
+          },
+          {
+            "id": "fun-asr",
+            "name": "阿里 Fun-ASR",
+            "provider": "dashscope",
+            "model": "fun-asr-realtime",
+            "apiKey": "",
+            "note": "实时出字，中文准确度高，理解上下文，可区分发言人",
+            "price": {
+              "beans": 1,
+              "uses": 50
+            },
+            "freeMinutes": 0
+          },
+          {
+            "id": "groq-whisper",
+            "name": "Whisper（Groq）",
+            "provider": "openai",
+            "baseUrl": "https://api.groq.com/openai/v1",
+            "model": "whisper-large-v3",
+            "note": "速度快，中英混说好",
+            "price": {
+              "beans": 1,
+              "uses": 100
+            }
+          },
+          {
+            "id": "gemini-lite",
+            "name": "Gemini Flash-Lite",
+            "model": "gemini-2.5-flash-lite",
+            "note": "带上下文，理解专有名词",
+            "price": {
+              "beans": 1,
+              "uses": 100
+            }
+          }
+        ]
+      }
+    },
+    "search": {
+      "$comment": "联网搜索：群主在群聊右上角打开“联网”后，AI 需要实时信息时自动搜索并附来源；price 为 X 豆 / N 次，由群主付。apiKey 也可用环境变量 SEARCH_API_KEY。不配置时没有“联网”按钮",
+      "provider": "tavily",
+      "apiKey": "",
+      "maxResults": 5,
+      "price": {
+        "beans": 1,
+        "uses": 10
+      }
+    },
+    "media": {
+      "$comment": "多模态生成（MeshChat 里 @AI 生成图片 / 改图、短视频、音乐、PPT）：engines 按功能（tool：image / video / music）分组、按顺序尝试，第一个为缺省，失败或限流时换下一个（内容被安全策略拦截时不换）。provider：google 为 Gemini API 的 Interactions 接口（密钥：google.apiKey，或环境变量 GEMINI_API_KEY / AI_KEY_GEMINI，或 ai.models 里 id 为 gemini 的模型的 apiKey）；dashscope 为阿里云百炼（密钥：dashscope.apiKey 或 DASHSCOPE_API_KEY；baseUrl 为业务空间地址，北京与新加坡的密钥不通用）。price 为 X 豆 / N 单位：图片按张、视频按秒、音乐按首（variant: song）或段（variant: clip，30 秒）；缺省价格 = 官方 API 价格 × 2，按 1 豆 = 1 元、1 美元 = 7 元折算，后台“价格与额度”可调。不写 engines 时用内置列表（与下面相同）。PPT 用重活模型分两步生成提纲与大纲，pptPrice 为每页价格（缺省 1 豆 / 10 页，后台可调），超过 10 页（后台“获取规则”可调）时封面和结尾页用图片引擎配图、按张另计。dir：群文件目录（缺省数据目录下的 media）；groupQuotaMB：每个群的文件总容量，超出时最早的文件过期；maxJobs：全站同时进行的生成任务数。不配置 media 时没有生成功能（发图片与看图照常可用）",
+      "groupQuotaMB": 500,
+      "maxJobs": 4,
+      "pptPrice": { "beans": 1, "uses": 10 },
+      "google": {
+        "apiKey": ""
+      },
+      "dashscope": {
+        "apiKey": "",
+        "baseUrl": "https://dashscope.aliyuncs.com"
+      },
+      "engines": [
+        {
+          "id": "nano-banana-pro",
+          "name": "Nano Banana Pro",
+          "tool": "image",
+          "provider": "google",
+          "model": "gemini-3-pro-image",
+          "price": {
+            "beans": 47,
+            "uses": 25
+          }
+        },
+        {
+          "id": "qwen-image",
+          "name": "千问图像 2.0 Pro",
+          "tool": "image",
+          "provider": "dashscope",
+          "model": "qwen-image-2.0-pro",
+          "price": {
+            "beans": 28,
+            "uses": 25
+          }
+        },
+        {
+          "id": "omni-flash",
+          "name": "Gemini Omni Flash",
+          "tool": "video",
+          "provider": "google",
+          "model": "gemini-omni-1.2-flash",
+          "price": {
+            "beans": 49,
+            "uses": 50
+          }
+        },
+        {
+          "id": "wan-video",
+          "name": "万相 2.7",
+          "tool": "video",
+          "provider": "dashscope",
+          "model": "wan2.7-t2v",
+          "imageModel": "wan2.7-i2v",
+          "price": {
+            "beans": 6,
+            "uses": 5
+          }
+        },
+        {
+          "id": "lyria-song",
+          "name": "Lyria 3.5",
+          "tool": "music",
+          "variant": "song",
+          "provider": "google",
+          "model": "lyria-3.5",
+          "price": {
+            "beans": 28,
+            "uses": 25
+          }
+        },
+        {
+          "id": "lyria-clip",
+          "name": "Lyria 3 Clip",
+          "tool": "music",
+          "variant": "clip",
+          "provider": "google",
+          "model": "lyria-3-clip-preview",
+          "price": {
+            "beans": 14,
+            "uses": 25
+          }
+        }
+      ]
+    },
+    "tts": {
+      "provider": "gemini",
+      "engines": [
+        {
+          "id": "google-hd",
+          "name": "Google Cloud",
+          "provider": "google",
+          "model": "Chirp3-HD",
+          "apiKey": "",
+          "price": {
+            "beans": 1,
+            "uses": 30
+          }
+        },
+        {
+          "id": "azure",
+          "name": "Microsoft Azure",
+          "provider": "azure",
+          "region": "eastasia",
+          "apiKey": "",
+          "price": {
+            "beans": 1,
+            "uses": 15
+          }
+        },
+        {
+          "id": "flash25",
+          "name": "Gemini 2.5 Flash",
+          "model": "gemini-2.5-flash-preview-tts",
+          "price": {
+            "beans": 1,
+            "uses": 15
+          }
+        },
+        {
+          "id": "flash38",
+          "name": "Gemini 3.8 Flash",
+          "model": "gemini-3.8-flash-tts",
+          "price": {
+            "beans": 2,
+            "uses": 15
+          }
+        }
+      ]
+    }
+  },
+  "operat": {
+    "$comment": "MeshOperat（群里 @AI 写日程、发邮件、存纪要，确认后执行）。mail.smtp 为平台发信：发件人显示“某某 via MeshChat”、回复到本人，日程邀请以 .ics 附件发出（任何日历都能接受）；需要发信服务（如阿里云邮件推送、SES、SendGrid 的 SMTP）并给 from 的域名设置 SPF / DKIM。port 465 配 secure: true，587 配 secure: false；密码也可用环境变量 OPERAT_SMTP_PASS。perDay：每人每天平台发信的次数上限（缺省 50）。不配置时没有平台发信，日程用 .ics 下载 / 添加到日历链接，邮件用打开写信",
+    "mail": {
+      "perDay": 50,
+      "smtp": {
+        "host": "",
+        "port": 465,
+        "secure": true,
+        "user": "",
+        "pass": "",
+        "from": "noreply@mail.example.com"
+      }
+    }
+  }
+}

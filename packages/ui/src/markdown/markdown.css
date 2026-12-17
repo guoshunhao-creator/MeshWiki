@@ -1,0 +1,92 @@
+/* Markdown 正文排版。纯 CSS（不依赖 Tailwind），各宿主页面都能直接引入。
+   颜色取页面风格的色板变量（见 ../theme.css），没有引入风格时用后面的缺省值；深色由 <html class="dark"> 决定 */
+.mw-md {
+  --mw-fg: var(--color-zinc-900, #18181b);
+  --mw-muted: var(--color-zinc-500, #71717a);
+  --mw-border: var(--color-zinc-200, #e4e4e7);
+  --mw-soft: var(--color-zinc-100, #f4f4f5);
+  --mw-code-bg: var(--color-zinc-50, #fafafa);
+  --mw-link: var(--color-sky-700, #0369a1);
+  --mw-surface: var(--color-white, #ffffff);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  color: var(--mw-fg);
+}
+.dark .mw-md {
+  --mw-fg: var(--color-zinc-200, #e4e4e7);
+  --mw-muted: var(--color-zinc-400, #a1a1aa);
+  --mw-border: var(--color-zinc-800, #27272a);
+  --mw-soft: var(--color-zinc-900, #18181b);
+  --mw-code-bg: color-mix(in oklab, var(--color-zinc-900, #18181b) 60%, var(--color-zinc-950, #09090b));
+  --mw-link: var(--color-sky-400, #38bdf8);
+  --mw-surface: var(--color-zinc-950, #09090b);
+}
+.mw-md > :first-child { margin-top: 0; }
+.mw-md > :last-child { margin-bottom: 0; }
+.mw-md p, .mw-md ul, .mw-md ol, .mw-md blockquote, .mw-md .mw-table-wrap, .mw-md .mw-code, .mw-md .katex-display { margin: 0.75em 0; }
+.mw-md h1, .mw-md h2, .mw-md h3, .mw-md h4, .mw-md h5, .mw-md h6 { margin: 1.3em 0 0.5em; font-weight: 600; line-height: 1.35; }
+.mw-md h1 { font-size: 1.5em; }
+.mw-md h2 { font-size: 1.3em; }
+.mw-md h3 { font-size: 1.15em; }
+.mw-md h4, .mw-md h5, .mw-md h6 { font-size: 1em; }
+.mw-md ul, .mw-md ol { padding-left: 1.6em; }
+.mw-md ul { list-style: disc; }
+.mw-md ol { list-style: decimal; }
+.mw-md li { margin: 0.25em 0; }
+.mw-md li > p { margin: 0.25em 0; }
+.mw-md li.task-list-item { list-style: none; }
+.mw-md li.task-list-item input { margin: 0 0.4em 0 -1.3em; }
+.mw-md a { color: var(--mw-link); text-decoration: underline; text-underline-offset: 2px; }
+.mw-md strong { font-weight: 600; }
+.mw-md hr { border: 0; border-top: 1px solid var(--mw-border); margin: 1.5em 0; }
+.mw-md blockquote { border-left: 3px solid var(--mw-border); padding-left: 0.9em; color: var(--mw-muted); }
+.mw-md img { max-width: 100%; height: auto; border-radius: 6px; }
+.mw-md :not(pre) > code { background: var(--mw-soft); border: 1px solid var(--mw-border); border-radius: 4px; padding: 0.05em 0.35em; font-size: 0.9em; }
+.mw-md code, .mw-md pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* 表格 */
+.mw-md .mw-table-wrap { overflow-x: auto; }
+.mw-md table { border-collapse: collapse; font-size: 0.95em; }
+.mw-md th, .mw-md td { border: 1px solid var(--mw-border); padding: 0.35em 0.7em; text-align: left; vertical-align: top; }
+.mw-md th { background: var(--mw-soft); font-weight: 600; }
+
+/* 公式 */
+.mw-md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
+
+/* 代码块 */
+.mw-md .mw-code { border: 1px solid var(--mw-border); border-radius: 8px; overflow: hidden; background: var(--mw-code-bg); }
+.mw-md .mw-code-bar { display: flex; align-items: center; justify-content: space-between; padding: 0.25em 0.75em; font-size: 0.8em; color: var(--mw-muted); border-bottom: 1px solid var(--mw-border); }
+.mw-md .mw-code-bar button { color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+.mw-md .mw-code-bar button:hover { color: var(--mw-fg); }
+.mw-md .mw-code-body, .mw-md .mw-code-body pre { margin: 0; padding: 0.75em 1em; overflow-x: auto; font-size: 0.88em; line-height: 1.55; background: transparent !important; }
+.mw-md .mw-code-body:has(> pre) { padding: 0; }
+.mw-md .shiki span { color: var(--shiki-light); }
+.dark .mw-md .shiki span { color: var(--shiki-dark); }
+
+/* ChatGPT 生成式 UI 组件 */
+.mw-md .mw-ui { margin: 0.9em 0; }
+.mw-md .mw-ui p { margin: 0.2em 0; }
+.mw-md .mw-ui .mw-code, .mw-md .mw-ui .mw-table-wrap { margin: 0.4em 0; }
+.mw-md .mw-ui-divider { margin: 0.4em 0; width: 100%; }
+.mw-md .mw-ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; min-width: 2em; padding: 0.2em 0.7em; border-radius: 6px; border: 1px solid transparent; background: var(--mw-fg); color: var(--mw-surface); font-size: 0.9em; cursor: pointer; }
+.mw-md .mw-ui-btn.outline { background: transparent; color: var(--mw-fg); border-color: var(--mw-border); }
+.mw-md .mw-ui-btn.ghost { background: transparent; color: var(--mw-muted); }
+.mw-md .mw-ui-btn.ghost:hover:not(:disabled), .mw-md .mw-ui-btn.outline:hover:not(:disabled) { background: var(--mw-soft); }
+.mw-md .mw-ui-btn:disabled { opacity: 0.35; cursor: default; }
+.mw-md .mw-ui-img { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; width: 100%; border: 1px dashed var(--mw-border); border-radius: 8px; background: var(--mw-soft); color: var(--mw-muted); font-size: 0.8em; padding: 0.5em; text-align: center; overflow: hidden; }
+.mw-md .mw-ui-img-q { opacity: 0.75; font-size: 0.9em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mw-md .mw-ui-followup { display: inline-block; margin: 0.3em 0; padding: 0.3em 0.8em; border: 1px solid var(--mw-border); border-radius: 9999px; color: var(--mw-muted); font-size: 0.9em; }
+.mw-md .mw-ui-doc { border: 1px solid var(--mw-border); border-radius: 10px; padding: 0.8em 1.1em; }
+.mw-md .mw-ui-raw { border: 1px dashed var(--mw-border); border-radius: 8px; padding: 0.4em 0.8em; color: var(--mw-muted); font-size: 0.85em; }
+.mw-md .mw-ui-raw summary { cursor: pointer; }
+.mw-md .mw-ui-raw pre { white-space: pre-wrap; max-height: 20em; overflow: auto; margin: 0.5em 0 0; }
+
+/* 搜索词高亮（CSS 自定义高亮，见 src/highlight.ts） */
+::highlight(mw-search) {
+  background-color: rgb(253 230 138);
+  color: inherit;
+}
+.dark ::highlight(mw-search) {
+  background-color: rgb(180 83 9 / 0.6);
+  color: inherit;
+}

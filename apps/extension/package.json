@@ -1,0 +1,33 @@
+{
+  "name": "@meshwiki/extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "typecheck": "wxt prepare && tsc --noEmit -p .",
+    "postinstall": "wxt prepare",
+    "zip:beta": "wxt zip"
+  },
+  "dependencies": {
+    "@meshwiki/capture": "workspace:*",
+    "@meshwiki/schema": "workspace:*",
+    "@meshwiki/search": "workspace:*",
+    "@meshwiki/share": "workspace:*",
+    "@meshwiki/storage": "workspace:*",
+    "@meshwiki/ui": "workspace:*",
+    "dexie-react-hooks": "^4.4.0",
+    "react": "^19.1.10",
+    "react-dom": "^19.1.10"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "tailwindcss": "^4.3.5",
+    "wxt": "^0.21.5",
+    "typescript": "^7.0.2"
+  }
+}

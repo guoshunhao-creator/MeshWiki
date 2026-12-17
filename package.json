@@ -1,0 +1,20 @@
+{
+  "name": "meshwiki",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build": "pnpm --filter @meshwiki/extension build",
+    "dev": "pnpm --filter @meshwiki/extension dev",
+    "serve": "pnpm --filter @meshwiki/web build && pnpm --filter @meshwiki/server run dev",
+    "zip:beta": "pnpm --filter @meshwiki/extension zip:beta"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0",
+    "jsdom": "^31.0.1"
+  },
+  "license": "AGPL-3.0-only"
+}

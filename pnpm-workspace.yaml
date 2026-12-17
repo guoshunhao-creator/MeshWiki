@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+
+# 依赖约定：只安装发布满两周（20160 分钟）的版本，由 pnpm 自动执行
+minimumReleaseAge: 20160

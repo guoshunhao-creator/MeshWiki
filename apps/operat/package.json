@@ -1,0 +1,23 @@
+{
+  "name": "@meshwiki/operat-console",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/main.ts",
+    "try-op": "tsx src/try-op.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@hono/node-server": "^2.1.0",
+    "@meshwiki/operat": "workspace:*",
+    "@meshwiki/schema": "workspace:*",
+    "hono": "^4.13.0",
+    "tsx": "^4.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  }
+}

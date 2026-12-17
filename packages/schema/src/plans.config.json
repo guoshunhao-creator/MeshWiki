@@ -1,0 +1,87 @@
+{
+  "_说明": "套餐限额的内置配置（单一事实来源）：features 为套餐包含的功能（aiMedia：MeshChat 里 AI 生成图片 / 视频 / 音乐 / PPT）；服务器按此执行限额，网页与扩展按此展示。数值为 null 表示不限；按月的限额在每个自然月（UTC）重新计算。ULTRA / MAX 为更高等级预留，available 为 false 时不开放。",
+  "personal": {
+    "free": {
+      "label": "FREE",
+      "available": true,
+      "summary": "个人使用与小团队试用",
+      "features": { "aiMedia": false },
+      "limits": {
+        "workspaces": 2,
+        "membersPerWorkspace": 5,
+        "contributionsPerWorkspace": 200,
+        "seats": null,
+        "chatGroups": 3,
+        "membersPerChatGroup": 10,
+        "aiRepliesPerMonth": 200,
+        "voiceMinutesPerMonth": 30,
+        "notesPerMonth": 10,
+        "beansPerMonth": 0,
+        "aiRoles": 5
+      }
+    },
+    "pro": {
+      "label": "PRO",
+      "available": true,
+      "summary": "更多工作区、群聊与 AI 用量",
+      "features": { "aiMedia": true },
+      "limits": {
+        "workspaces": 20,
+        "membersPerWorkspace": 50,
+        "contributionsPerWorkspace": 5000,
+        "seats": null,
+        "chatGroups": 50,
+        "membersPerChatGroup": 100,
+        "aiRepliesPerMonth": 3000,
+        "voiceMinutesPerMonth": 600,
+        "notesPerMonth": 200,
+        "beansPerMonth": 30,
+        "aiRoles": 30
+      }
+    },
+    "ultra": { "label": "ULTRA", "available": false, "summary": "更高等级（预留）", "limits": null },
+    "max": { "label": "MAX", "available": false, "summary": "最高等级（预留）", "limits": null }
+  },
+  "enterprise": {
+    "free": {
+      "label": "企业 FREE",
+      "available": true,
+      "summary": "组织试用：统一管理团队工作区与群聊",
+      "features": { "aiMedia": false },
+      "limits": {
+        "workspaces": 5,
+        "membersPerWorkspace": 20,
+        "contributionsPerWorkspace": 1000,
+        "seats": 10,
+        "chatGroups": 20,
+        "membersPerChatGroup": 50,
+        "aiRepliesPerMonth": 1000,
+        "voiceMinutesPerMonth": 300,
+        "notesPerMonth": 100,
+        "beansPerMonth": 10,
+        "aiRoles": 5
+      }
+    },
+    "pro": {
+      "label": "企业 PRO",
+      "available": true,
+      "summary": "规模化团队",
+      "features": { "aiMedia": true },
+      "limits": {
+        "workspaces": 200,
+        "membersPerWorkspace": 500,
+        "contributionsPerWorkspace": null,
+        "seats": 500,
+        "chatGroups": null,
+        "membersPerChatGroup": 500,
+        "aiRepliesPerMonth": 20000,
+        "voiceMinutesPerMonth": 6000,
+        "notesPerMonth": null,
+        "beansPerMonth": 500,
+        "aiRoles": 30
+      }
+    },
+    "ultra": { "label": "企业 ULTRA", "available": false, "summary": "更高等级（预留）", "limits": null },
+    "max": { "label": "企业 MAX", "available": false, "summary": "最高等级（预留）", "limits": null }
+  }
+}

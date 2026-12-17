@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+/* 页面风格（主色、中性色、深色模式、共用版式），见文件内说明 */
+@import '../../../packages/ui/src/theme.css';
+/* 组件在工作区包 packages/ui 中，需显式加入 Tailwind 扫描范围 */
+@source '../../../packages/ui/src';
+
+body {
+  @apply bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+  font: 15px/1.7 system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  margin: 0;
+}
+
+/* 服务器注入的纯文字预渲染（脚本加载前或禁用脚本时显示） */
+.mw-pre { max-width: 48rem; margin: 0 auto; padding: 2rem 1.25rem; }
+.mw-pre h1 { font-size: 1.5rem; line-height: 1.35; margin: 0 0 .5rem; }
+.mw-pre .meta { color: #71717a; font-size: .8rem; margin-bottom: 1.25rem; }
+.mw-pre .role { color: #71717a; font-size: .75rem; margin: 1.4rem 0 .4rem; }
+.mw-pre .q { background: #eef2ff; border-left: 4px solid #6366f1; border-radius: 0 .75rem .75rem 0; padding: .75rem 1rem; font-weight: 600; }
+.mw-pre .q, .mw-pre .a, .mw-pre .note { white-space: pre-wrap; word-break: break-word; }
+.mw-pre .note { border-left: 4px solid #38bdf8; padding: .5rem .9rem; margin-bottom: 1.5rem; }
+.dark .mw-pre .q { background: #1e1b4b66; border-color: #818cf8; }
+
+/* Tailwind v4 默认按钮为普通箭头光标：可点击的元素统一显示手形 */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+[role='switch'],
+summary,
+select,
+label[for] {
+  cursor: pointer;
+}
