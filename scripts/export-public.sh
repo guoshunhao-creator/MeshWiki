@@ -43,6 +43,7 @@ scripts/smoke-cloud.sh
 scripts/export-public.sh
 .gitignore
 package.json
+pnpm-lock.yaml
 pnpm-workspace.yaml
 tsconfig.base.json
 meshwiki.config.example.json
@@ -121,6 +122,10 @@ edit('apps/server/package.json', (j) => { for (const k of ['try-media']) delete 
 const ws = `${out}/pnpm-workspace.yaml`;
 fs.writeFileSync(ws, fs.readFileSync(ws, 'utf8').replace(/\n\s*- spikes\/\*/, ''));
 JS
+
+# 锁文件：以私有仓库的为基础（版本保持一致），去掉未导出的包（apps/chat、spikes），GitHub Actions 按它精确安装
+step "更新锁文件"
+(cd "$OUT" && pnpm install --lockfile-only --no-frozen-lockfile >/dev/null) || die "生成锁文件失败"
 
 step "扫描密钥与个人信息"
 SCAN_FAIL=0
