@@ -211,7 +211,6 @@ export class DexieRepository implements Repository {
    * 返回被删来源的平台与会话 ID（调用方据此设为“不采集此对话”），不存在时返回 null。
    */
   async deleteSource(sourceId: string): Promise<Pick<SourceRecord, 'platform' | 'external_id' | 'source_type' | 'origin'> | null> {
-    const now = Date.now();
     let info: Pick<SourceRecord, 'platform' | 'external_id' | 'source_type' | 'origin'> | null = null;
     await this.db.transaction('rw', [this.db.sources, this.db.units, this.db.outbox, this.db.rawSnapshots], async () => {
       const source = await this.db.sources.get(sourceId);
@@ -219,6 +218,9 @@ export class DexieRepository implements Repository {
       info = { platform: source.platform, external_id: source.external_id, source_type: source.source_type, origin: source.origin };
       const outbox: OutboxEntry[] = [];
       const units = await this.db.units.where('source_id').equals(sourceId).toArray();
+      // 重新采集时按“删除时间等于来源的删除时间”认出随来源一起删除的单元（upsertConversation 的 revivedAt），
+      // 所以删除时间必须晚于之前单独删除的单元，否则同一毫秒内先后删除时会把单独删除的也恢复
+      const now = Math.max(Date.now(), ...units.map((u) => (u.deleted_at ?? 0) + 1));
       for (const u of units) {
         if (u.deleted_at !== null) continue;
         const next = { ...tombstone(u, now), content_md: '', content_hash: '' };

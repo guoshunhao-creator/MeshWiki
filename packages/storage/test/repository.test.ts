@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CapturedConversation, CapturedUnit } from '@meshwiki/schema';
 import { DexieRepository, MeshDB } from '../src';
 
@@ -206,6 +206,22 @@ describe('DexieRepository.upsertConversation', () => {
     const alive = (await repo.getUnits(r.source_id)).filter((u) => u.deleted_at === null);
     expect(alive.map((u) => u.external_key).sort()).toEqual(['a1', 'a2', 'q2']);
     expect(alive.find((u) => u.external_key === 'a2')?.content_md).toBe('答二');
+  });
+
+  it('同一毫秒内先单独删除单元、再删除整个来源：重新采集时单独删除的仍保持删除', async () => {
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    try {
+      const repo = fresh();
+      const r = await repo.upsertConversation(conv(base, 'a2'));
+      const q1 = (await repo.getUnits(r.source_id)).find((u) => u.external_key === 'q1')!;
+      await repo.deleteUnits([q1.id]);
+      await repo.deleteSource(r.source_id);
+      await repo.upsertConversation(conv(base, 'a2'));
+      const alive = (await repo.getUnits(r.source_id)).filter((u) => u.deleted_at === null);
+      expect(alive.map((u) => u.external_key).sort()).toEqual(['a1', 'a2', 'q2']);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('回答结果标记：自动标记不覆盖用户标记；重新采集保留标记', async () => {
