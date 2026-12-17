@@ -1,23 +1,31 @@
 #!/usr/bin/env bash
 # 在 Mac 上执行（项目根目录）：检查、构建并打出发布包。注意兼容 macOS 自带的 bash 3.2（变量后紧跟中文时要写成 ${VAR}）。
-#   bash deploy/release.sh --url https://<对外地址> [--skip-checks]
-# 产物：~/meshwiki-releases/meshwiki-<版本>.tar.gz（服务器代码、网页与 MeshChat 构建产物，约 5MB）
-#       ~/meshwiki-releases/meshwiki-<版本>-extension.zip（测试版扩展安装包，含本地检索模型，较大；单独上传，可跳过）
+#   bash deploy/release.sh [--url https://<对外地址>] [--skip-checks] [--version <版本>] [--out <目录>]
+# 产物：<目录>/meshwiki-<版本>.tar.gz（服务器代码、网页与 MeshChat 构建产物，约 5MB；目录缺省 ~/meshwiki-releases）
+#       <目录>/meshwiki-<版本>-extension.zip（扩展安装包，含本地检索模型，较大；单独上传，可跳过）
+# 不给 --url 时打“通用包”：扩展里是占位地址，安装时由 install.sh 换成实际地址（deploy/patch-extension.mjs），
+# 开源版的 GitHub Releases 用这种包（.github/workflows/release.yml）。
 # 然后：bash deploy/push.sh <ssh 目标>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 URL=""
 CHECKS=1
+VERSION=""
+OUT="$HOME/meshwiki-releases"
+# 通用包的占位地址（与 deploy/patch-extension.mjs 一致）
+PLACEHOLDER=https://meshwiki-server.invalid
 while [ $# -gt 0 ]; do
   case "$1" in
     --url) URL="${2%/}"; shift 2 ;;
     --skip-checks) CHECKS=0; shift ;;
+    --version) VERSION="$2"; shift 2 ;;
+    --out) OUT="$2"; shift 2 ;;
     *) echo "未知参数：$1"; exit 2 ;;
   esac
 done
-[ -n "$URL" ] || { echo "请用 --url 指定对外地址，如 --url https://1-2-3-4.sslip.io（或 http 模式：--url http://1.2.3.4）"; exit 2; }
-case "$URL" in
+case "${URL:-none}" in
+  none) echo "未指定 --url：打通用包（扩展地址在安装时设置）" ;;
   https://*) ;;
   http://*) echo "注意：http 地址——MeshChat 语音输入不可用，复制按钮可能失效，密码明文传输。push.sh 需要加 --http" ;;
   *) echo "--url 需要以 https:// 或 http:// 开头"; exit 2 ;;
@@ -41,12 +49,12 @@ HAS_CHAT=0
 step "构建网页（MeshWiki 云端 / 分享页）与 MeshChat"
 if [ $HAS_CHAT = 1 ]; then pnpm --filter @meshwiki/web --filter @meshwiki/chat build; else pnpm --filter @meshwiki/web build; fi
 
-step "打包测试版扩展（默认服务器：${URL}）"
+step "打包扩展（默认服务器：${URL:-安装时设置}）"
 rm -f apps/extension/dist/*.zip
-WXT_SHARE_SERVER="$URL" pnpm zip:beta
+WXT_SHARE_SERVER="${URL:-$PLACEHOLDER}" pnpm zip:beta
 ZIP=$(ls -t apps/extension/dist/*-chrome.zip | head -1)
 
-VERSION=$(date +%Y%m%d-%H%M%S)
+[ -n "$VERSION" ] || VERSION=$(date +%Y%m%d-%H%M%S)
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 step "组装发布包 $VERSION"
@@ -67,19 +75,20 @@ done
 rsync -a apps/web/dist "$STAGE/apps/web/"
 if [ $HAS_CHAT = 1 ]; then rsync -a apps/chat/dist "$STAGE/apps/chat/"; fi
 echo "$VERSION" >"$STAGE/VERSION"
-echo "$URL" >"$STAGE/BUILT_FOR_URL"
+[ -z "$URL" ] || echo "$URL" >"$STAGE/BUILT_FOR_URL"
 # 不能进发布包的东西：密钥配置、真实会话数据
 if [ -n "$(find "$STAGE" -name meshwiki.config.json -o -name meshwiki.models.json -o -path '*fixtures/private*')" ]; then echo "发布包里混入了密钥配置或隐私数据，已中止"; exit 1; fi
 
-OUT="$HOME/meshwiki-releases"
 mkdir -p "$OUT"
 PKG="$OUT/meshwiki-$VERSION.tar.gz"
 # macOS 的 tar 默认会带上扩展属性与 ._ 文件，Linux 解压时会报警告
 COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "$PKG" -C "$STAGE" . 2>/dev/null || COPYFILE_DISABLE=1 tar -czf "$PKG" -C "$STAGE" .
 cp "$ZIP" "${PKG%.tar.gz}-extension.zip"
 
-step "恢复本机扩展的构建（打包测试版时 dist/chrome-mv3 被改成了 ${URL}）"
-pnpm build >/dev/null
+if [ -z "${CI:-}" ]; then
+  step "恢复本机扩展的构建（打包时 dist/chrome-mv3 被改成了 ${URL:-占位地址}）"
+  pnpm build >/dev/null
+fi
 
 echo
 echo "完成（用时 $(( $(date +%s) - T0 )) 秒）："

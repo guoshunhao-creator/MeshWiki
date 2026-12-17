@@ -24,7 +24,34 @@ MeshChat（多人 AI 群聊）为非开源模块，不包含在本仓库中；�
 
 ## 安装
 
-一键安装脚本见 `install.sh`（macOS / Linux）。
+### 个人使用（装在自己的电脑上，macOS / Linux）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/__GITHUB_REPO__/main/install.sh | bash
+```
+
+脚本会自动完成：
+
+- 准备 Node.js（只装在安装目录里，不影响系统）
+- 下载最新版，启动服务器 http://localhost:8787，并设为开机自启（macOS 用 launchd，Linux 用 systemd 用户服务）
+- 准备好浏览器扩展
+
+装完后按提示操作：在 Chrome 打开 `chrome://extensions`，打开“开发者模式”，点“加载已解压的扩展程序”，选择 `~/.meshwiki/extension`。
+
+所有文件都在 `~/.meshwiki`：数据在 `data/`，配置在 `config/`。再执行一次安装命令就会升级到最新版；卸载时加 `--uninstall`。
+
+### 团队使用（装在 Linux 云服务器上，Ubuntu / Debian）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/__GITHUB_REPO__/main/install.sh | sudo bash -s -- --server --host wiki.example.com --postgres
+```
+
+- `--host`：服务器的域名，需要先解析到这台服务器。不填时用 `<公网IP>.sslip.io`。
+- `--postgres`：在服务器上安装 PostgreSQL 并让 MeshWiki 使用它，团队使用推荐。不加时用内置的 PGlite。
+- 脚本会自动申请 HTTPS 证书，并每天备份。
+- 团队成员打开 `https://<域名>/install` 下载扩展，这个扩展已经设置好团队服务器的地址。
+
+**从个人安装换到团队服务器：** 个人知识库在扩展里，换服务器时把扩展的“分享服务器地址”改成团队地址，再登录就行。服务器上的数据（账号、分享等）可以用 `db-copy` 复制到 PostgreSQL。
 
 ## 开发
 

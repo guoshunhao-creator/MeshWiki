@@ -3,6 +3,9 @@
 #   sudo bash install.sh <发布包.tar.gz> [--dir <安装目录>] [--host <域名或 IP>] [--http] [--config <meshwiki.config.json>] [--models <meshwiki.models.json>]
 #   --extension <zip>：测试版扩展安装包（不给时沿用服务器上已有的）
 #   --http：不申请 HTTPS 证书，直接用 http://<IP>（MeshChat 语音输入不可用，见 docs/部署到VPS.md）
+#   --postgres：在本机安装 PostgreSQL 并让服务器使用它（团队使用推荐；写入 meshwiki.env 的 DATABASE_URL）。
+#              已有 PGlite 数据时不会自动迁移，按提示用 db-copy 复制
+#   扩展安装包是“通用包”（占位地址）时，自动换成本机的对外地址（deploy/patch-extension.mjs）
 #   sudo bash install.sh --rollback        回到上一个版本
 # 支持 Ubuntu / Debian。可重复执行：已完成的准备步骤会跳过。
 #
@@ -32,6 +35,7 @@ DIR_ARG=""
 CONFIG_ARG=""
 MODELS_ARG=""
 ROLLBACK=0
+POSTGRES=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) HOST_ARG="$2"; shift 2 ;;
@@ -40,6 +44,7 @@ while [ $# -gt 0 ]; do
     --dir) DIR_ARG="${2%/}"; shift 2 ;;
     --rollback) ROLLBACK=1; shift ;;
     --http) HTTP_ONLY=1; shift ;;
+    --postgres) POSTGRES=1; shift ;;
     --extension) EXT_ARG="$2"; shift 2 ;;
     *) PKG="$1"; shift ;;
   esac
@@ -97,7 +102,7 @@ apt_install() {
 }
 
 step "检查基础工具"
-for c in curl tar gpg openssl; do command -v $c >/dev/null || apt_install curl tar gnupg openssl ca-certificates; done
+for c in curl tar gpg openssl zip unzip; do command -v $c >/dev/null || apt_install curl tar gnupg openssl ca-certificates zip unzip; done
 
 if ! node -v 2>/dev/null | grep -q "^v$NODE_MAJOR\."; then
   step "安装 Node.js ${NODE_MAJOR}（NodeSource）"
@@ -206,11 +211,33 @@ elif [ -n "$MODELS_ARG" ]; then
   echo "VPS 上已有 $ETC/meshwiki.models.json，未覆盖（要更新请直接编辑该文件后重启）"
 fi
 
+# PostgreSQL（--postgres；已配置 DATABASE_URL 的跳过）
+if [ "$POSTGRES" = 1 ] && ! grep -q '^DATABASE_URL=' "$ETC/meshwiki.env"; then
+  step "安装 PostgreSQL 并创建数据库 meshwiki"
+  command -v psql >/dev/null || apt_install postgresql
+  systemctl enable --now postgresql >/dev/null 2>&1
+  PGPASS=$(openssl rand -hex 24)
+  if sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'meshwiki'" | grep -q 1; then
+    sudo -u postgres psql -qc "ALTER ROLE meshwiki WITH LOGIN PASSWORD '$PGPASS'"
+  else
+    sudo -u postgres psql -qc "CREATE ROLE meshwiki WITH LOGIN PASSWORD '$PGPASS'"
+  fi
+  sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'meshwiki'" | grep -q 1 || sudo -u postgres createdb -O meshwiki meshwiki
+  printf '# PostgreSQL（install.sh --postgres 创建；只监听本机）\nDATABASE_URL=postgres://meshwiki:%s@127.0.0.1:5432/meshwiki\n' "$PGPASS" >>"$ETC/meshwiki.env"
+  echo "已创建数据库 meshwiki（连接串写在 $ETC/meshwiki.env）"
+  if [ -f "$VAR/data/PG_VERSION" ]; then
+    echo "注意：数据目录里已有 PGlite 数据库。新版本启动后会使用空的 PostgreSQL；要保留原有数据，请先迁移："
+    echo "  sudo systemctl stop $SVC"
+    echo "  sudo -u $SVC bash -c 'set -a; . $ETC/meshwiki.env; cd $APP/current/apps/server && node --import tsx src/db-copy.ts --from $VAR/data'"
+    echo "  sudo systemctl start $SVC"
+  fi
+fi
+
 # systemd 服务
 cat >/etc/systemd/system/$SVC.service <<EOF
 [Unit]
 Description=MeshWiki / MeshChat server
-After=network-online.target
+After=network-online.target postgresql.service
 Wants=network-online.target
 
 [Service]
@@ -301,10 +328,19 @@ if [ -n "$NODE_ADDON" ] && ldd "$NODE_ADDON" 2>&1 | grep -q "CXXABI.*not found";
   echo "  sudo systemctl restart $SVC"
 fi
 
-# 测试版扩展安装包：本次上传的 > 旧格式发布包里自带的 > 服务器上已有的
+# 扩展安装包：本次上传的 > 旧格式发布包里自带的 > 服务器上已有的；通用包换成本机的对外地址
+install_extension() { # <zip>
+  local tmp
+  tmp=$(mktemp -d)
+  unzip -q "$1" -d "$tmp/ext"
+  node "$DIR/deploy/patch-extension.mjs" "$tmp/ext" "$PUBLIC_URL"
+  (cd "$tmp/ext" && zip -qr "$tmp/out.zip" .)
+  install -m 644 -o "$SVC" -g "$SVC" "$tmp/out.zip" "$APP/shared/meshwiki-beta.zip"
+  rm -rf "$tmp"
+}
 if [ -n "$EXT_ARG" ] && [ -f "$EXT_ARG" ]; then
-  install -m 644 -o "$SVC" -g "$SVC" "$EXT_ARG" "$APP/shared/meshwiki-beta.zip"
-  echo "已更新测试版扩展安装包"
+  install_extension "$EXT_ARG"
+  echo "已更新扩展安装包"
 elif [ -f "$DIR/extension/meshwiki-beta.zip" ]; then
   install -m 644 -o "$SVC" -g "$SVC" "$DIR/extension/meshwiki-beta.zip" "$APP/shared/meshwiki-beta.zip"
 elif [ ! -f "$APP/shared/meshwiki-beta.zip" ]; then
@@ -358,7 +394,7 @@ cat <<EOF
 ============================================================
  版本 $VERSION 安装完成，用时 $(( $(date +%s) - T0 )) 秒
  MeshWiki：$PUBLIC_URL/app
- MeshChat：$PUBLIC_URL/chat
+$( [ -d "$DIR/apps/chat/dist" ] && echo " MeshChat：$PUBLIC_URL/chat" || echo " MeshChat：非开源模块，开源版不含" )
  扩展安装：$PUBLIC_URL/install
  日志：journalctl -u $SVC -f      重启：systemctl restart $SVC
  回退：sudo bash $APP/current/deploy/install.sh --rollback

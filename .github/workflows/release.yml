@@ -1,0 +1,32 @@
+# 打版本标签（如 git tag v0.1.0 && git push origin v0.1.0）时：检查、构建，发布到 GitHub Releases。
+# 发布文件名固定（meshwiki-server.tar.gz、meshwiki-extension.zip），install.sh 用 releases/latest/download/ 下载最新版。
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r --if-present typecheck
+      - run: pnpm -r --workspace-concurrency=1 --if-present test
+      # 扩展内置的本地向量模型（检索用）
+      - run: pnpm --filter @meshwiki/search fetch-model
+      - name: 构建发布包（通用包：扩展的服务器地址在安装时设置）
+        run: bash deploy/release.sh --skip-checks --version "$GITHUB_REF_NAME" --out out
+      - name: 发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "out/meshwiki-$GITHUB_REF_NAME.tar.gz" out/meshwiki-server.tar.gz
+          cp "out/meshwiki-$GITHUB_REF_NAME-extension.zip" out/meshwiki-extension.zip
+          gh release create "$GITHUB_REF_NAME" out/meshwiki-server.tar.gz out/meshwiki-extension.zip --title "MeshWiki $GITHUB_REF_NAME" --generate-notes

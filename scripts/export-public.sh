@@ -90,11 +90,25 @@ rm -f "$LIST"
 # MeshChat 替身
 mkdir -p "$OUT/apps/server/src/chat"
 cp apps/server/src/chat-stub/index.ts "$OUT/apps/server/src/chat/index.ts"
-# 开源版的说明文件（scripts/public/ 下维护）
-for f in README.md LICENSE; do
+# 开源版专用的文件（scripts/public/ 下维护）：说明、许可、一键安装脚本、GitHub Actions
+for f in README.md LICENSE install.sh; do
   [ -f "scripts/public/$f" ] && cp "scripts/public/$f" "$OUT/$f"
 done
 [ -f "$OUT/LICENSE" ] || die "缺少 scripts/public/LICENSE（AGPL-3.0 全文）"
+chmod 755 "$OUT/install.sh"
+mkdir -p "$OUT/.github"
+cp -R scripts/public/github/workflows "$OUT/.github/"
+# 开源仓库地址（<账号>/<仓库>，写在 scripts/public/REPO）：填进安装脚本与 README 的下载地址
+PUBLIC_REPO=$(tr -d ' \n' < scripts/public/REPO 2>/dev/null || true)
+if [ -n "$PUBLIC_REPO" ]; then
+  for f in install.sh README.md; do
+    sed "s#__GITHUB_REPO__#$PUBLIC_REPO#g" "$OUT/$f" >"$OUT/$f.tmp" && mv "$OUT/$f.tmp" "$OUT/$f"
+  done
+  chmod 755 "$OUT/install.sh"
+else
+  echo "提示：没有 scripts/public/REPO（开源仓库 <账号>/<仓库>），安装脚本里的下载地址还是占位"
+  [ $PUSH = 0 ] || die "推送前请先写 scripts/public/REPO"
+fi
 
 # 去掉只属于 MeshChat 的命令（package.json 的 scripts）
 node - "$OUT" <<'JS'
